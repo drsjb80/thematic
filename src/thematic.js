@@ -123,9 +123,9 @@ async function buildThemes () {
   const userThemes = allThemes.filter(theme => !isBuiltInTheme(theme))
 
   const themes = {
-    defaultTheme: defaultTheme,
-    defaultThemes: defaultThemes,
-    userThemes: userThemes
+    defaultTheme,
+    defaultThemes,
+    userThemes
   }
 
   // Only store a currentId when none exists yet. Writing back the value we
@@ -243,7 +243,7 @@ async function rotateOnce () {
   const currentId = items.userThemes[currentIndex].id
   console.log('To: ' + currentId)
 
-  await browser.storage.local.set({ currentId: currentId })
+  await browser.storage.local.set({ currentId })
   await browser.management.setEnabled(currentId, true)
 }
 
@@ -427,7 +427,7 @@ browser.management.onUninstalled.addListener(extensionInstalled)
 browser.menus.onClicked.addListener((info) => {
   console.log(info)
   const currentId = info.menuItemId
-  browser.storage.local.set({ currentId: currentId }).then(() => {
+  browser.storage.local.set({ currentId }).then(() => {
     browser.management.setEnabled(currentId, true)
   }).catch((err) => { console.log(err) })
 })

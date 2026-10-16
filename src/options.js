@@ -15,7 +15,7 @@ function saveOptions (e) {
     random: randomEl.checked
   }).then(() => {
     const message = autoEl.checked ? 'Start rotation' : 'Stop rotation'
-    browser.runtime.sendMessage({ message: message })
+    browser.runtime.sendMessage({ message })
       .then(console.log, console.log)
   }).catch(console.log)
 }

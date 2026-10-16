@@ -42,7 +42,7 @@ browser.storage.local.get().then((items) => {
 document.addEventListener('click', (e) => {
   const currentId = e.target.id
   console.log('Setting currentId to: ' + currentId)
-  browser.storage.local.set({ currentId: currentId }).then(() => {
+  browser.storage.local.set({ currentId }).then(() => {
     browser.management.setEnabled(currentId, true)
     window.close()
   }).catch((err) => console.log(err))
