@@ -106,6 +106,7 @@ function getCurrentId (c, userThemes, defaultTheme) {
  * Separates Mozilla default themes from user-installed themes.
  * Filters out any themes with missing or blank names to prevent "blank theme" entries.
  * Updates the tools menu and sets the current theme if not already set.
+ * An existing currentId is never overwritten.
  * @async
  */
 async function buildThemes () {
@@ -120,14 +121,19 @@ async function buildThemes () {
   const defaultTheme = getDefaultTheme(allThemes)
   const defaultThemes = allThemes.filter(theme => isBuiltInTheme(theme))
   const userThemes = allThemes.filter(theme => !isBuiltInTheme(theme))
-  const currentId = getCurrentId(c, userThemes, defaultTheme)
 
   const themes = {
-    currentId: currentId,
     defaultTheme: defaultTheme,
     defaultThemes: defaultThemes,
     userThemes: userThemes
   }
+
+  // Only store a currentId when none exists yet. Writing back the value we
+  // read earlier could overwrite a newer one saved by rotate() in the meantime.
+  if (typeof c.currentId === 'undefined') {
+    themes.currentId = getCurrentId(c, userThemes, defaultTheme)
+  }
+
   await browser.storage.local.set(themes)
   buildToolsMenu(themes)
 }
@@ -142,10 +148,26 @@ function isMozillaTheme (theme) {
   return theme.id.endsWith('mozilla.org')
 }
 
-// https://stackoverflow.com/questions/49432579/await-is-only-valid-in-async-function
-// bleah
-async function buildThemesHelper () {
-  await buildThemes()
+// Tail of the queue of pending theme tasks; see runInOrder()
+let themeTaskQueue = Promise.resolve()
+
+/**
+ * Runs theme-changing tasks one at a time, in the order they were requested.
+ * Under Manifest V3 the background script is an event page that Firefox stops
+ * when idle. On wake from sleep the restart and any missed alarms can all fire
+ * together; without this queue their storage reads and writes would interleave.
+ * @param {Function} task - Async function to run once earlier tasks finish
+ * @returns {Promise} Settles with the task's result
+ */
+function runInOrder (task) {
+  const result = themeTaskQueue.then(task)
+  // Keep the queue going even if this task fails
+  themeTaskQueue = result.catch((err) => { console.log(err) })
+  return result
+}
+
+function buildThemesHelper () {
+  return runInOrder(buildThemes)
 }
 
 buildThemesHelper()
@@ -168,6 +190,12 @@ asyncHelper(buildThemes)
  * @returns {Promise<number>} Index of the next theme to activate
  */
 async function chooseNext (currentIndex, items) {
+  // With zero or one theme there is nothing else to pick. Returning early also
+  // stops the random loop below from spinning forever looking for a new index.
+  if (items.userThemes.length < 2) {
+    return 0
+  }
+
   const pref = await browser.storage.sync.get('random')
   if (pref.random) {
     let newIndex = currentIndex
@@ -182,11 +210,11 @@ async function chooseNext (currentIndex, items) {
 
 /**
  * Rotates to the next theme, respecting the random setting.
- * Disables the previous theme and enables the next one.
+ * Enables the next theme; Firefox disables the previous one itself.
  * Logs errors if no themes are available or current theme is missing.
  * @async
  */
-async function rotate () {
+async function rotateOnce () {
   const items = await browser.storage.local.get()
 
   if (items.userThemes.length < 1) {
@@ -206,9 +234,10 @@ async function rotate () {
   if (previousIndex === -1) {
     // this will get resolved below as 1 will be added to this :/
     console.log('User theme index not found')
-  } else {
-    await browser.management.setEnabled(previousId, false)
   }
+
+  // Don't disable the previous theme first: enabling a theme already replaces
+  // the active one, and a gap with no theme enabled shows the default theme.
 
   const currentIndex = await chooseNext(previousIndex, items)
   const currentId = items.userThemes[currentIndex].id
@@ -216,6 +245,15 @@ async function rotate () {
 
   await browser.storage.local.set({ currentId: currentId })
   await browser.management.setEnabled(currentId, true)
+}
+
+/**
+ * Queues a rotation so overlapping requests (e.g. several alarms on wake)
+ * run one after another instead of racing.
+ * @returns {Promise} Settles when this rotation finishes
+ */
+function rotate () {
+  return runInOrder(rotateOnce)
 }
 
 browser.alarms.onAlarm.addListener(rotate)

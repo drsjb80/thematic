@@ -171,10 +171,8 @@ test('chooseNext', async () => {
   expect(await thematic.chooseNext(1, items)).toBe(2)
   expect(await thematic.chooseNext(2, items)).toBe(0)
 
-  /* this locks up jest for no apparent reason
   syncs.random = true
   expect(await thematic.chooseNext(0, items)).not.toBe(0)
-  */
 })
 
 test('getCurrentId', () => {
@@ -371,7 +369,7 @@ test('rotate', async () => {
   expect(logMessages.pop()).toBe('To: usertheme@usertheme.org')
   expect(logMessages.pop()).toBe('From: usertheme@usertheme.org')
   expect(logMessages.length).toBe(0)
-  expect(enabled).toStrictEqual([['usertheme@usertheme.org', false], ['usertheme@usertheme.org', true]])
+  expect(enabled).toStrictEqual([['usertheme@usertheme.org', true]])
 })
 
 let response = ''
@@ -403,7 +401,7 @@ test('rotate to next command', async () => {
   enabled = []
   await thematic.commands('Rotate to next theme')
   expect(locals.currentId).toBe('theme2')
-  expect(enabled).toStrictEqual([['theme1', false], ['theme2', true]])
+  expect(enabled).toStrictEqual([['theme2', true]])
 })
 
 test('switch to default command with no locals', async () => {
@@ -607,4 +605,76 @@ test('getDefaultTheme returns undefined when no default found', () => {
   const result = thematic.getDefaultTheme(themes)
   expect(result).toBeUndefined()
   expect(logMessages[logMessages.length - 1]).toBe('No default theme found!')
+})
+
+test('chooseNext in random mode with one theme returns instead of looping forever', async () => {
+  syncs = { random: true }
+  expect(await thematic.chooseNext(0, { userThemes: [{ id: 'only-theme' }] })).toBe(0)
+})
+
+test('chooseNext in random mode with an unknown current index picks a valid theme', async () => {
+  syncs = { random: true }
+  const next = await thematic.chooseNext(-1, { userThemes: [1, 2, 3] })
+  expect(next).toBeGreaterThanOrEqual(0)
+  expect(next).toBeLessThan(3)
+})
+
+test('rotate never disables a theme, so there is no gap showing the default theme', async () => {
+  locals = {
+    userThemes: [{ id: 'theme1', name: 'Theme 1' }, { id: 'theme2', name: 'Theme 2' }],
+    currentId: 'theme1'
+  }
+  syncs = { random: false }
+  enabled = []
+  await thematic.rotate()
+  expect(enabled.some(([, value]) => value === false)).toBe(false)
+  expect(enabled).toStrictEqual([['theme2', true]])
+})
+
+test('overlapping rotations run one after another', async () => {
+  // Simulates several alarms firing at once when the machine wakes from sleep
+  locals = {
+    userThemes: [
+      { id: 'theme1', name: 'Theme 1' },
+      { id: 'theme2', name: 'Theme 2' },
+      { id: 'theme3', name: 'Theme 3' }
+    ],
+    currentId: 'theme1'
+  }
+  syncs = { random: false }
+  enabled = []
+  await Promise.all([thematic.rotate(), thematic.rotate()])
+  expect(enabled).toStrictEqual([['theme2', true], ['theme3', true]])
+  expect(locals.currentId).toBe('theme3')
+})
+
+test('a failed rotation does not block later rotations', async () => {
+  locals = {
+    userThemes: [{ id: 'theme1', name: 'Theme 1' }, { id: 'theme2', name: 'Theme 2' }],
+    currentId: 'theme1'
+  }
+  syncs = { random: false }
+  enabled = []
+  const realSetEnabled = browser.management.setEnabled
+  browser.management.setEnabled = function () { return Promise.reject(new Error('boom')) }
+  await expect(thematic.rotate()).rejects.toThrow('boom')
+  browser.management.setEnabled = realSetEnabled
+
+  await thematic.rotate()
+  expect(enabled).toStrictEqual([['theme1', true]])
+})
+
+test('buildThemes does not overwrite a currentId saved after it was read', async () => {
+  // Storage already holds a newer currentId, but buildThemes reads a stale one
+  locals = { currentId: 'newer' }
+  const realGet = browser.storage.local.get
+  browser.storage.local.get = function (key) {
+    if (key === 'currentId') {
+      return Promise.resolve({ currentId: 'stale' })
+    }
+    return realGet(key)
+  }
+  await thematic.buildThemes()
+  browser.storage.local.get = realGet
+  expect(locals.currentId).toBe('newer')
 })
