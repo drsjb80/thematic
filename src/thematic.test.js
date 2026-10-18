@@ -69,6 +69,9 @@ global.browser = {
     onMessage: {
       addListener: function (f) { return undefined }
     },
+    onConnect: {
+      addListener: function (f) { return undefined }
+    },
     getBrowserInfo: function () {
       return Promise.resolve({ name: 'Firefox' })
     }
@@ -677,4 +680,45 @@ test('buildThemes does not overwrite a currentId saved after it was read', async
   await thematic.buildThemes()
   browser.storage.local.get = realGet
   expect(locals.currentId).toBe('newer')
+})
+
+function makePort (name) {
+  const port = { name, disconnectListeners: [] }
+  port.onDisconnect = {
+    addListener: function (f) { port.disconnectListeners.push(f) }
+  }
+  return port
+}
+
+test('closing the popup restores the current theme', async () => {
+  locals = { currentId: 'theme1' }
+  enabled = []
+  const port = makePort('popup')
+  thematic.handleConnect(port)
+  expect(port.disconnectListeners.length).toBe(1)
+  await port.disconnectListeners[0]()
+  expect(enabled).toStrictEqual([['theme1', true]])
+})
+
+test('closing the popup restores a currentId changed while it was open', async () => {
+  locals = { currentId: 'theme1' }
+  enabled = []
+  const port = makePort('popup')
+  thematic.handleConnect(port)
+  locals = { currentId: 'theme2' }
+  await port.disconnectListeners[0]()
+  expect(enabled).toStrictEqual([['theme2', true]])
+})
+
+test('connections from other pages are ignored', () => {
+  const port = makePort('something-else')
+  thematic.handleConnect(port)
+  expect(port.disconnectListeners.length).toBe(0)
+})
+
+test('restoreCurrentTheme does nothing without a currentId', async () => {
+  locals = {}
+  enabled = []
+  await thematic.restoreCurrentTheme()
+  expect(enabled.length).toBe(0)
 })

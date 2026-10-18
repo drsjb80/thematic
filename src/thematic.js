@@ -259,6 +259,38 @@ function rotate () {
 browser.alarms.onAlarm.addListener(rotate)
 
 /**
+ * Re-enables the stored current theme, undoing any popup hover preview.
+ * @async
+ */
+async function restoreCurrentTheme () {
+  const c = await browser.storage.local.get('currentId')
+  if (typeof c.currentId === 'undefined') {
+    return
+  }
+  await browser.management.setEnabled(c.currentId, true)
+}
+
+/**
+ * Restores the current theme when the popup closes.
+ * The popup previews themes on hover and can close without a mouseleave
+ * (Escape, clicking elsewhere, hiding Firefox). The popup's own page is gone
+ * by then, so the background script does the restore when the popup's
+ * connection drops.
+ * @param {Object} port - runtime.Port opened by the popup
+ */
+function handleConnect (port) {
+  if (port.name !== 'popup') {
+    return
+  }
+  port.onDisconnect.addListener(() => {
+    // Errors are already logged by runInOrder
+    return runInOrder(restoreCurrentTheme).catch(() => {})
+  })
+}
+
+browser.runtime.onConnect.addListener(handleConnect)
+
+/**
  * Starts the automatic theme rotation timer (Firefox only, not supported in Thunderbird).
  * Creates an alarm that triggers the rotate function periodically.
  * @async
@@ -447,6 +479,8 @@ if (typeof module !== 'undefined') {
     startRotation,
     rotate,
     handleMessage,
-    commands
+    commands,
+    restoreCurrentTheme,
+    handleConnect
   }
 }
