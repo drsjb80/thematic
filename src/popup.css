@@ -6,7 +6,9 @@
   font-family: sans-serif;
 }
 
-.button:hover {
+/* Set by popup.js for both the pointer and the arrow keys, so only one
+   entry is ever highlighted */
+.button.highlighted {
   background-color: #808080;
 }
 

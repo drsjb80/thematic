@@ -9,7 +9,9 @@ function makeElement (tag) {
     listeners: {},
     children: [],
     textContent: '',
+    scrolledIntoView: false,
     setAttribute (name, value) { this.attributes[name] = value },
+    scrollIntoView () { this.scrolledIntoView = true },
     addEventListener (type, listener) { this.listeners[type] = listener },
     appendChild (child) { this.children.push(child) },
     removeChild (child) { this.children.splice(this.children.indexOf(child), 1) },
@@ -181,7 +183,7 @@ test('restoreCurrentTheme does nothing without a currentId', async () => {
 test('buildMenuItem shows the theme name', () => {
   const item = popup.buildMenuItem({ id: 'x', name: 'Theme X' })
   expect(item.textContent).toBe('Theme X')
-  expect(item.attributes).toStrictEqual({ id: 'x', class: 'button' })
+  expect(item.attributes).toStrictEqual({ id: 'x', class: 'button', role: 'option', 'aria-selected': 'false' })
 })
 
 // ---- autoswitching checkbox ----
@@ -225,4 +227,123 @@ test('unticking the autoswitch checkbox asks the background script to stop rotat
 test('the autoswitch checkbox is hidden in Thunderbird', async () => {
   await setUpToggle(true, 'Thunderbird')
   expect(autoswitchRow.hidden).toBe(true)
+})
+
+// ---- keyboard navigation ----
+// Entries in the test popup: user1 (current), user2, divider, Default
+
+function pressKey (key) {
+  const event = {
+    key,
+    defaultPrevented: false,
+    preventDefault () { this.defaultPrevented = true }
+  }
+  documentListeners.keydown(event)
+  return event
+}
+
+function highlightedIds () {
+  return popupContent.children
+    .filter(child => child.attributes.class === 'button highlighted')
+    .map(child => child.attributes.id)
+}
+
+test('the popup listens for keys', () => {
+  expect(typeof documentListeners.keydown).toBe('function')
+})
+
+test('the down arrow starts from the current theme and previews the next one', async () => {
+  const event = pressKey('ArrowDown')
+  await flushPromises()
+  expect(highlightedIds()).toStrictEqual(['user2'])
+  expect(enabled).toStrictEqual([['user2', true]])
+  expect(event.defaultPrevented).toBe(true)
+})
+
+test('the arrows skip the divider', () => {
+  pressKey('ArrowDown')
+  pressKey('ArrowDown')
+  expect(highlightedIds()).toStrictEqual(['default-theme@mozilla.org'])
+})
+
+test('the down arrow wraps from the last theme to the first', () => {
+  pressKey('ArrowDown')
+  pressKey('ArrowDown')
+  pressKey('ArrowDown')
+  expect(highlightedIds()).toStrictEqual(['user1'])
+})
+
+test('the up arrow from the first theme wraps to the last', () => {
+  pressKey('ArrowUp')
+  expect(highlightedIds()).toStrictEqual(['default-theme@mozilla.org'])
+})
+
+test('with no current theme in the list, the arrows start at either end', async () => {
+  locals = { ...themes, currentId: 'not-listed' }
+  await popup.buildPopup()
+  pressKey('ArrowDown')
+  expect(highlightedIds()).toStrictEqual(['user1'])
+
+  await popup.buildPopup()
+  pressKey('ArrowUp')
+  expect(highlightedIds()).toStrictEqual(['default-theme@mozilla.org'])
+})
+
+test('only one entry is highlighted, and screen readers are told which', () => {
+  pressKey('ArrowDown')
+  pressKey('ArrowDown')
+  const [user1, user2, , defaultTheme] = popupContent.children
+  expect(highlightedIds()).toStrictEqual(['default-theme@mozilla.org'])
+  expect(defaultTheme.attributes['aria-selected']).toBe('true')
+  expect(user2.attributes['aria-selected']).toBe('false')
+  expect(user1.attributes['aria-selected']).toBe('false')
+  expect(popupContent.attributes.role).toBe('listbox')
+})
+
+test('the highlighted entry is scrolled into view', () => {
+  pressKey('ArrowDown')
+  expect(popupContent.children[1].scrolledIntoView).toBe(true)
+})
+
+test('Return chooses the highlighted theme and closes the popup', async () => {
+  pressKey('ArrowDown')
+  const event = pressKey('Enter')
+  await flushPromises()
+  expect(locals.currentId).toBe('user2')
+  expect(windowClosed).toBe(true)
+  expect(event.defaultPrevented).toBe(true)
+})
+
+test('Return does nothing when no theme is highlighted', async () => {
+  const event = pressKey('Enter')
+  await flushPromises()
+  expect(locals.currentId).toBe('user1')
+  expect(windowClosed).toBe(false)
+  expect(event.defaultPrevented).toBe(false)
+})
+
+test('other keys are left alone', () => {
+  const event = pressKey('a')
+  expect(highlightedIds()).toStrictEqual([])
+  expect(event.defaultPrevented).toBe(false)
+})
+
+test('hovering moves the highlight, and the arrows continue from there', () => {
+  popupContent.children[3].listeners.mouseenter()
+  expect(highlightedIds()).toStrictEqual(['default-theme@mozilla.org'])
+  pressKey('ArrowUp')
+  expect(highlightedIds()).toStrictEqual(['user2'])
+})
+
+test('leaving the list clears the highlight', () => {
+  pressKey('ArrowDown')
+  popupContent.listeners.mouseleave()
+  expect(highlightedIds()).toStrictEqual([])
+})
+
+test('keys do nothing in an empty popup', async () => {
+  locals = {}
+  await popup.buildPopup()
+  const event = pressKey('ArrowDown')
+  expect(event.defaultPrevented).toBe(false)
 })
