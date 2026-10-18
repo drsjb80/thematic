@@ -16,6 +16,7 @@ Easily switch between themes in Firefox and Thunderbird. This extension allows y
 - **Alt+Shift+D** - Switch to default theme
 - **Alt+Shift+R** - Rotate to next theme
 - **Alt+Shift+A** - Toggle autoswitching
+- **Alt+Shift+T** - Open the Thematic popup (hover a theme to preview it, click to choose it)
 
 These shortcuts can be customized in Firefox's extension settings (about:addons).
 
