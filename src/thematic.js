@@ -300,8 +300,26 @@ async function startRotation () {
   if (info.name !== 'Thunderbird') {
     await browser.storage.sync.set({ auto: true })
     const a = await browser.storage.sync.get('minutes')
-    await browser.alarms.create('rotate', { periodInMinutes: a.minutes })
+    await browser.alarms.create('rotate', { periodInMinutes: rotationMinutes(a.minutes) })
   }
+}
+
+// Matches the interval the options page shows before it has been saved
+const DEFAULT_MINUTES = 30
+
+/**
+ * Returns the stored rotation interval if it is valid, otherwise the default.
+ * The interval is only stored once the options page is saved, so it can be
+ * missing; it could also be out of range if storage was edited by hand.
+ * @param {*} stored - Value read from storage.sync 'minutes'
+ * @returns {number} Whole minutes between 1 and 999
+ */
+function rotationMinutes (stored) {
+  const minutes = Number(stored)
+  if (Number.isInteger(minutes) && minutes >= 1 && minutes <= 999) {
+    return minutes
+  }
+  return DEFAULT_MINUTES
 }
 
 /**
@@ -324,6 +342,30 @@ browser.storage.sync.get('auto').then((pref) => {
 })
 
 /**
+ * Turns autoswitching on (switching theme right away) or off.
+ * Shared by the keyboard shortcut, popup, Tools menu, and options page.
+ * @async
+ * @param {boolean} on - True to start autoswitching, false to stop it
+ */
+async function setAutoswitching (on) {
+  if (on) {
+    await startRotation()
+    await rotate()
+  } else {
+    await stopRotation()
+  }
+}
+
+/**
+ * Flips autoswitching to the opposite of its stored setting.
+ * @async
+ */
+async function toggleAutoswitching () {
+  const pref = await browser.storage.sync.get('auto')
+  await setAutoswitching(!pref.auto)
+}
+
+/**
  * Handles messages from the popup and options pages.
  * Supports 'Start rotation' and 'Stop rotation' commands.
  * @param {Object} request - Message object with a 'message' property
@@ -334,12 +376,11 @@ function handleMessage (request, sender, sendResponse) {
   console.log('Message from the popup or options script: ' + request.message)
   switch (request.message) {
     case 'Start rotation':
-      startRotation().catch((err) => { console.log(err) })
-      rotate()
+      setAutoswitching(true).catch((err) => { console.log(err) })
       sendResponse({ response: 'OK' })
       break
     case 'Stop rotation':
-      stopRotation().catch((err) => { console.log(err) })
+      setAutoswitching(false).catch((err) => { console.log(err) })
       sendResponse({ response: 'OK' })
       break
     default:
@@ -378,15 +419,7 @@ async function commands (command) {
       break
     case 'Toggle autoswitching':
       try {
-        const c = await browser.storage.sync.get('auto')
-        const auto = c.auto
-        if (auto) {
-          await stopRotation()
-        } else {
-          await startRotation()
-          rotate()
-        }
-        await browser.storage.sync.set({ auto: !auto })
+        await toggleAutoswitching()
       } catch (error) {
         console.log(error.message)
       }
@@ -416,9 +449,13 @@ function buildToolsMenuItem (theme) {
   })
 }
 
+// Menu item ID for the autoswitching checkbox, distinct from theme IDs
+const AUTOSWITCH_MENU_ID = 'thematic-autoswitch'
+
 /**
  * Builds the Firefox tools menu with theme options.
- * Shows user themes first, then a separator, then default themes.
+ * Shows user themes first, then a separator, then default themes, then
+ * a separator and the autoswitching checkbox.
  * Does nothing on Thunderbird (tools menu not supported).
  * @async
  * @param {Object} themes - Object with userThemes and defaultThemes arrays
@@ -446,7 +483,42 @@ async function buildToolsMenu (themes) {
   for (const theme of themes.defaultThemes) {
     buildToolsMenuItem(theme)
   }
+
+  const pref = await browser.storage.sync.get('auto')
+  browser.menus.create({
+    type: 'separator',
+    contexts: ['tools_menu']
+  })
+  browser.menus.create({
+    id: AUTOSWITCH_MENU_ID,
+    type: 'checkbox',
+    title: browser.i18n.getMessage('autoswitchlabel'),
+    checked: pref.auto === true,
+    contexts: ['tools_menu']
+  })
 }
+
+/**
+ * Keeps the Tools menu checkbox in step when autoswitching is changed from
+ * somewhere else (popup, keyboard shortcut, or options page).
+ * @async
+ * @param {Object} changes - storage.StorageChange objects keyed by name
+ * @param {string} areaName - Storage area that changed
+ */
+async function handleStorageChange (changes, areaName) {
+  if (areaName !== 'sync' || !('auto' in changes)) {
+    return
+  }
+  const info = await browser.runtime.getBrowserInfo()
+  if (info.name === 'Thunderbird') {
+    return // no Tools menu there
+  }
+  await browser.menus.update(AUTOSWITCH_MENU_ID, { checked: changes.auto.newValue === true })
+}
+
+browser.storage.onChanged.addListener((changes, areaName) => {
+  handleStorageChange(changes, areaName).catch((err) => { console.log(err) })
+})
 
 function extensionInstalled (info) {
   if (info.type === 'theme') {
@@ -456,13 +528,24 @@ function extensionInstalled (info) {
 browser.management.onInstalled.addListener(extensionInstalled)
 browser.management.onUninstalled.addListener(extensionInstalled)
 
-browser.menus.onClicked.addListener((info) => {
+/**
+ * Handles Tools menu clicks: the autoswitching checkbox or a theme.
+ * @param {Object} info - menus.OnClickData for the clicked item
+ * @returns {Promise} Settles when the click has been handled
+ */
+function handleMenuClick (info) {
   console.log(info)
+  if (info.menuItemId === AUTOSWITCH_MENU_ID) {
+    // info.checked is the checkbox's new state
+    return setAutoswitching(info.checked).catch((err) => { console.log(err) })
+  }
   const currentId = info.menuItemId
-  browser.storage.local.set({ currentId }).then(() => {
-    browser.management.setEnabled(currentId, true)
+  return browser.storage.local.set({ currentId }).then(() => {
+    return browser.management.setEnabled(currentId, true)
   }).catch((err) => { console.log(err) })
-})
+}
+
+browser.menus.onClicked.addListener(handleMenuClick)
 
 if (typeof module !== 'undefined') {
   module.exports = {
@@ -481,6 +564,11 @@ if (typeof module !== 'undefined') {
     handleMessage,
     commands,
     restoreCurrentTheme,
-    handleConnect
+    handleConnect,
+    rotationMinutes,
+    setAutoswitching,
+    toggleAutoswitching,
+    handleMenuClick,
+    handleStorageChange
   }
 }

@@ -14,6 +14,9 @@
     "autolabel": {
         "message": "Switch every"
     },
+    "autoswitchlabel": {
+        "message": "Autoswitch themes"
+    },
     "randomlabel": {
         "message": "Switch to a random theme instead of the least recent."
     },

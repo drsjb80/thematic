@@ -86,13 +86,42 @@ async function buildPopup () {
   }
 }
 
+/**
+ * Sets up the autoswitching checkbox at the top of the popup.
+ * Changing it asks the background script to start or stop rotation, the same
+ * messages the options page sends. Hidden in Thunderbird, which doesn't
+ * support autoswitching.
+ * @async
+ */
+async function setUpAutoswitchToggle () {
+  const row = document.getElementById('autoswitch-row')
+  const checkbox = document.getElementById('autoswitch')
+  const label = document.getElementById('autoswitchlabel')
+
+  const info = await browser.runtime.getBrowserInfo()
+  if (info.name === 'Thunderbird') {
+    row.hidden = true
+    return
+  }
+
+  label.textContent = browser.i18n.getMessage('autoswitchlabel')
+  const pref = await browser.storage.sync.get('auto')
+  checkbox.checked = pref.auto === true
+  checkbox.addEventListener('change', () => {
+    const message = checkbox.checked ? 'Start rotation' : 'Stop rotation'
+    browser.runtime.sendMessage({ message }).catch(console.log)
+  })
+}
+
 buildPopup().catch(console.log)
+setUpAutoswitchToggle().catch(console.log)
 
 if (typeof module !== 'undefined') {
   module.exports = {
     restoreCurrentTheme,
     chooseTheme,
     buildMenuItem,
-    buildPopup
+    buildPopup,
+    setUpAutoswitchToggle
   }
 }

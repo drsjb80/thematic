@@ -18,6 +18,18 @@ function makeElement (tag) {
 }
 
 const popupContent = makeElement('div')
+const autoswitchRow = makeElement('div')
+const autoswitchCheckbox = makeElement('input')
+const autoswitchLabel = makeElement('span')
+const elementsById = {
+  'popup-content': popupContent,
+  'autoswitch-row': autoswitchRow,
+  autoswitch: autoswitchCheckbox,
+  autoswitchlabel: autoswitchLabel
+}
+let syncs = {}
+let browserName = 'Firefox'
+const sentMessages = []
 const documentListeners = {}
 let locals = {}
 let enabled = []
@@ -26,7 +38,7 @@ let windowClosed = false
 
 global.document = {
   createElement: makeElement,
-  getElementById: function (id) { return id === 'popup-content' ? popupContent : null },
+  getElementById: function (id) { return elementsById[id] || null },
   addEventListener: function (type, listener) { documentListeners[type] = listener }
 }
 
@@ -36,9 +48,22 @@ global.window = {
 
 global.browser = {
   runtime: {
-    connect: function (info) { connections.push(info) }
+    connect: function (info) { connections.push(info) },
+    getBrowserInfo: function () { return Promise.resolve({ name: browserName }) },
+    sendMessage: function (message) {
+      sentMessages.push(message)
+      return Promise.resolve({ response: 'OK' })
+    }
+  },
+  i18n: {
+    getMessage: function (name) { return 'msg:' + name }
   },
   storage: {
+    sync: {
+      get: function (key) {
+        return Promise.resolve(key in syncs ? { [key]: syncs[key] } : {})
+      }
+    },
     local: {
       get: function (key) {
         if (typeof key === 'undefined') {
@@ -157,4 +182,47 @@ test('buildMenuItem shows the theme name', () => {
   const item = popup.buildMenuItem({ id: 'x', name: 'Theme X' })
   expect(item.textContent).toBe('Theme X')
   expect(item.attributes).toStrictEqual({ id: 'x', class: 'button' })
+})
+
+// ---- autoswitching checkbox ----
+
+async function setUpToggle (auto, name) {
+  syncs = auto === undefined ? {} : { auto }
+  browserName = name || 'Firefox'
+  autoswitchRow.hidden = false
+  autoswitchCheckbox.checked = false
+  autoswitchLabel.textContent = ''
+  sentMessages.length = 0
+  await popup.setUpAutoswitchToggle()
+}
+
+test('the autoswitch checkbox is labelled and shows the stored setting', async () => {
+  await setUpToggle(true)
+  expect(autoswitchLabel.textContent).toBe('msg:autoswitchlabel')
+  expect(autoswitchCheckbox.checked).toBe(true)
+  expect(autoswitchRow.hidden).toBe(false)
+})
+
+test('the autoswitch checkbox is unticked when the setting was never saved', async () => {
+  await setUpToggle(undefined)
+  expect(autoswitchCheckbox.checked).toBe(false)
+})
+
+test('ticking the autoswitch checkbox asks the background script to start rotation', async () => {
+  await setUpToggle(false)
+  autoswitchCheckbox.checked = true
+  autoswitchCheckbox.listeners.change()
+  expect(sentMessages).toStrictEqual([{ message: 'Start rotation' }])
+})
+
+test('unticking the autoswitch checkbox asks the background script to stop rotation', async () => {
+  await setUpToggle(true)
+  autoswitchCheckbox.checked = false
+  autoswitchCheckbox.listeners.change()
+  expect(sentMessages).toStrictEqual([{ message: 'Stop rotation' }])
+})
+
+test('the autoswitch checkbox is hidden in Thunderbird', async () => {
+  await setUpToggle(true, 'Thunderbird')
+  expect(autoswitchRow.hidden).toBe(true)
 })

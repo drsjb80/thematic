@@ -9,3 +9,11 @@
 .button:hover {
   background-color: #808080;
 }
+
+.autoswitch {
+  display: block;
+  padding: 4px;
+  text-align: center; /* match the centered theme entries */
+  cursor: pointer;
+  font-family: sans-serif;
+}

@@ -16,6 +16,7 @@ let enabled = []
 
 const clearCalledWith = []
 const createCalledWith = []
+const menuUpdates = []
 
 function getMem (key, memory) {
   if (typeof key === 'undefined') {
@@ -45,7 +46,13 @@ global.browser = {
       }
     }
   },
+  i18n: {
+    getMessage: function (name) { return 'msg:' + name }
+  },
   storage: {
+    onChanged: {
+      addListener: function (f) { return undefined }
+    },
     sync: {
       get: function (f) {
         return getMem(f, syncs)
@@ -104,6 +111,7 @@ global.browser = {
   },
   menus: {
     create: function (item) { menus.push(item) },
+    update: function (id, props) { menuUpdates.push([id, props]); return Promise.resolve() },
     removeAll: function (f) { menus = []; return Promise.resolve() },
     onClicked: { addListener: function (f) { return undefined } }
   }
@@ -121,6 +129,7 @@ beforeEach(() => {
   enabled.length = 0
   clearCalledWith.length = 0
   createCalledWith.length = 0
+  menuUpdates.length = 0
 })
 
 const aBunchOfThemes = [
@@ -459,10 +468,12 @@ test('buildToolsMenu on Firefox', async () => {
   }
   menus = []
   await thematic.buildToolsMenu(themes)
-  expect(menus.length).toBe(3)
+  expect(menus.length).toBe(5)
   expect(menus[0]).toStrictEqual({ id: 'user1@user.com', type: 'normal', title: 'User Theme 1', contexts: ['tools_menu'] })
   expect(menus[1]).toStrictEqual({ type: 'separator', contexts: ['tools_menu'] })
   expect(menus[2]).toStrictEqual({ id: 'default-theme@mozilla.org', type: 'normal', title: 'Default', contexts: ['tools_menu'] })
+  expect(menus[3]).toStrictEqual({ type: 'separator', contexts: ['tools_menu'] })
+  expect(menus[4]).toStrictEqual({ id: 'thematic-autoswitch', type: 'checkbox', title: 'msg:autoswitchlabel', checked: false, contexts: ['tools_menu'] })
 })
 
 test('buildToolsMenu on Firefox with no user themes', async () => {
@@ -474,8 +485,9 @@ test('buildToolsMenu on Firefox with no user themes', async () => {
   }
   menus = []
   await thematic.buildToolsMenu(themes)
-  expect(menus.length).toBe(1)
+  expect(menus.length).toBe(3)
   expect(menus[0]).toStrictEqual({ id: 'default-theme@mozilla.org', type: 'normal', title: 'Default', contexts: ['tools_menu'] })
+  expect(menus[2]).toStrictEqual({ id: 'thematic-autoswitch', type: 'checkbox', title: 'msg:autoswitchlabel', checked: false, contexts: ['tools_menu'] })
 })
 
 test('buildToolsMenu on Thunderbird', async () => {
@@ -721,4 +733,107 @@ test('restoreCurrentTheme does nothing without a currentId', async () => {
   enabled = []
   await thematic.restoreCurrentTheme()
   expect(enabled.length).toBe(0)
+})
+
+// ---- autoswitching from the popup and Tools menu ----
+
+test('rotationMinutes keeps a valid stored interval', () => {
+  expect(thematic.rotationMinutes(15)).toBe(15)
+  expect(thematic.rotationMinutes(1)).toBe(1)
+  expect(thematic.rotationMinutes(999)).toBe(999)
+})
+
+test('rotationMinutes falls back to 30 for a missing or invalid interval', () => {
+  expect(thematic.rotationMinutes(undefined)).toBe(30)
+  expect(thematic.rotationMinutes(NaN)).toBe(30)
+  expect(thematic.rotationMinutes(0)).toBe(30)
+  expect(thematic.rotationMinutes(1000)).toBe(30)
+  expect(thematic.rotationMinutes(2.5)).toBe(30)
+  expect(thematic.rotationMinutes('abc')).toBe(30)
+})
+
+test('startRotation uses 30 minutes when the options page was never saved', async () => {
+  syncs = {}
+  await thematic.startRotation()
+  expect(createCalledWith).toStrictEqual([['rotate', { periodInMinutes: 30 }]])
+})
+
+test('setAutoswitching(true) starts rotation and switches theme right away', async () => {
+  locals = {
+    userThemes: [{ id: 'theme1', name: 'Theme 1' }, { id: 'theme2', name: 'Theme 2' }],
+    currentId: 'theme1'
+  }
+  syncs = { minutes: 10 }
+  enabled = []
+  await thematic.setAutoswitching(true)
+  expect(syncs.auto).toBe(true)
+  expect(createCalledWith).toStrictEqual([['rotate', { periodInMinutes: 10 }]])
+  expect(enabled).toStrictEqual([['theme2', true]])
+})
+
+test('setAutoswitching(false) stops rotation', async () => {
+  syncs = { auto: true }
+  await thematic.setAutoswitching(false)
+  expect(syncs.auto).toBe(false)
+  expect(clearCalledWith).toStrictEqual(['rotate'])
+})
+
+test('toggleAutoswitching flips the stored setting', async () => {
+  locals.currentId = 'usertheme@usertheme.org'
+  syncs = { auto: false }
+  await thematic.toggleAutoswitching()
+  expect(syncs.auto).toBe(true)
+  await thematic.toggleAutoswitching()
+  expect(syncs.auto).toBe(false)
+})
+
+test('the Tools menu checkbox shows autoswitching as on when it is on', async () => {
+  syncs = { auto: true }
+  menus = []
+  await thematic.buildToolsMenu({ userThemes: [], defaultThemes: [] })
+  expect(menus[1]).toMatchObject({ id: 'thematic-autoswitch', type: 'checkbox', checked: true })
+})
+
+test('ticking the Tools menu checkbox turns autoswitching on', async () => {
+  locals.currentId = 'usertheme@usertheme.org'
+  syncs = { auto: false }
+  await thematic.handleMenuClick({ menuItemId: 'thematic-autoswitch', checked: true })
+  expect(syncs.auto).toBe(true)
+  expect(createCalledWith.length).toBe(1)
+})
+
+test('unticking the Tools menu checkbox turns autoswitching off', async () => {
+  syncs = { auto: true }
+  await thematic.handleMenuClick({ menuItemId: 'thematic-autoswitch', checked: false })
+  expect(syncs.auto).toBe(false)
+  expect(clearCalledWith).toStrictEqual(['rotate'])
+})
+
+test('clicking a theme in the Tools menu chooses it', async () => {
+  enabled = []
+  await thematic.handleMenuClick({ menuItemId: 'theme2' })
+  expect(locals.currentId).toBe('theme2')
+  expect(enabled).toStrictEqual([['theme2', true]])
+})
+
+test('changing autoswitching elsewhere updates the Tools menu checkbox', async () => {
+  await thematic.handleStorageChange({ auto: { oldValue: false, newValue: true } }, 'sync')
+  expect(menuUpdates).toStrictEqual([['thematic-autoswitch', { checked: true }]])
+})
+
+test('other storage changes leave the Tools menu checkbox alone', async () => {
+  await thematic.handleStorageChange({ minutes: { newValue: 5 } }, 'sync')
+  await thematic.handleStorageChange({ auto: { newValue: true } }, 'local')
+  expect(menuUpdates.length).toBe(0)
+})
+
+test('the Tools menu checkbox is not updated on Thunderbird', async () => {
+  browser.runtime.getBrowserInfo = function () {
+    return Promise.resolve({ name: 'Thunderbird' })
+  }
+  await thematic.handleStorageChange({ auto: { newValue: true } }, 'sync')
+  browser.runtime.getBrowserInfo = function () {
+    return Promise.resolve({ name: 'Firefox' })
+  }
+  expect(menuUpdates.length).toBe(0)
 })
