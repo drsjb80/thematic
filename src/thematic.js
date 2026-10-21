@@ -295,14 +295,27 @@ browser.runtime.onConnect.addListener(handleConnect)
 /**
  * Starts the automatic theme rotation timer (Firefox only, not supported in Thunderbird).
  * Creates an alarm that triggers the rotate function periodically.
+ * Safe to call when rotation is already running: the background script calls
+ * this every time it starts, and it leaves a running alarm alone.
  * @async
  */
 async function startRotation () {
   const info = await browser.runtime.getBrowserInfo()
   if (info.name !== 'Thunderbird') {
-    await browser.storage.sync.set({ auto: true })
-    const a = await browser.storage.sync.get('minutes')
-    await browser.alarms.create('rotate', { periodInMinutes: rotationMinutes(a.minutes) })
+    const prefs = await browser.storage.sync.get(['auto', 'minutes'])
+    // Saving an unchanged value still fires storage.onChanged, so skip it
+    if (prefs.auto !== true) {
+      await browser.storage.sync.set({ auto: true })
+    }
+
+    // Re-creating an alarm restarts its countdown. Under Manifest V3 the
+    // background script restarts often, so recreating it every time would
+    // keep pushing the next rotation back by a full interval.
+    const minutes = rotationMinutes(prefs.minutes)
+    const existing = await browser.alarms.get('rotate')
+    if (!existing || existing.periodInMinutes !== minutes) {
+      await browser.alarms.create('rotate', { periodInMinutes: minutes })
+    }
   }
 }
 

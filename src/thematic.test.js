@@ -17,10 +17,24 @@ let enabled = []
 const clearCalledWith = []
 const createCalledWith = []
 const menuUpdates = []
+const syncSetCalls = []
+// Alarms that currently exist, by name, as alarms.get would report them
+let alarmsByName = {}
 
 function getMem (key, memory) {
   if (typeof key === 'undefined') {
     return Promise.resolve(memory)
+  }
+
+  // Like the real API, an array of keys returns just the keys that exist
+  if (Array.isArray(key)) {
+    const found = {}
+    for (const name of key) {
+      if (typeof memory[name] !== 'undefined') {
+        found[name] = memory[name]
+      }
+    }
+    return Promise.resolve(found)
   }
 
   if (typeof memory[key] === 'undefined') {
@@ -34,9 +48,14 @@ global.browser = {
   alarms: {
     clear: function (f) {
       clearCalledWith.push(f)
+      delete alarmsByName[f]
     },
     create: function (f, t) {
       createCalledWith.push([f, t])
+      alarmsByName[f] = { name: f, ...t }
+    },
+    get: function (name) {
+      return Promise.resolve(alarmsByName[name])
     },
     onAlarm: {
       onAlarmAddListenerCalledWith: [],
@@ -58,6 +77,7 @@ global.browser = {
         return getMem(f, syncs)
       },
       set: function (f) {
+        syncSetCalls.push(f)
         syncs = { ...syncs, ...f }
         return Promise.resolve()
       }
@@ -130,6 +150,8 @@ beforeEach(() => {
   clearCalledWith.length = 0
   createCalledWith.length = 0
   menuUpdates.length = 0
+  syncSetCalls.length = 0
+  alarmsByName = {}
 })
 
 const aBunchOfThemes = [
@@ -864,4 +886,40 @@ test('a checkbox update waits for queued theme work, such as the startup menu re
   await Promise.all([rotation, update])
   browser.management.setEnabled = realSetEnabled
   expect(menuUpdates).toStrictEqual([['thematic-autoswitch', { checked: true }]])
+})
+
+test('startRotation leaves a running alarm alone, so restarts do not delay rotation', async () => {
+  syncs = { auto: true, minutes: 15 }
+  alarmsByName = { rotate: { name: 'rotate', periodInMinutes: 15, scheduledTime: 12345 } }
+  await thematic.startRotation()
+  expect(createCalledWith.length).toBe(0)
+  expect(alarmsByName.rotate.scheduledTime).toBe(12345)
+})
+
+test('startRotation recreates the alarm when the interval changed', async () => {
+  syncs = { auto: true, minutes: 5 }
+  alarmsByName = { rotate: { name: 'rotate', periodInMinutes: 15 } }
+  await thematic.startRotation()
+  expect(createCalledWith).toStrictEqual([['rotate', { periodInMinutes: 5 }]])
+})
+
+test('startRotation creates the alarm when none exists', async () => {
+  syncs = { auto: true, minutes: 15 }
+  await thematic.startRotation()
+  expect(createCalledWith).toStrictEqual([['rotate', { periodInMinutes: 15 }]])
+})
+
+test('startRotation does not resave auto when it is already on', async () => {
+  syncs = { auto: true, minutes: 15 }
+  await thematic.startRotation()
+  expect(syncSetCalls.length).toBe(0)
+})
+
+test('startRotation then stopRotation then startRotation creates a fresh alarm', async () => {
+  syncs = { minutes: 15 }
+  await thematic.startRotation()
+  await thematic.stopRotation()
+  await thematic.startRotation()
+  expect(createCalledWith.length).toBe(2)
+  expect(syncs.auto).toBe(true)
 })
