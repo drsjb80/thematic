@@ -27,6 +27,7 @@ function element (id) {
 let localizable = []
 const documentListeners = {}
 let locals = {}
+let syncs = {}
 const sentMessages = []
 const storageListeners = []
 let clipboardText = null
@@ -48,8 +49,11 @@ global.browser = {
   },
   storage: {
     sync: {
-      get: function () { return Promise.resolve({}) },
-      set: function () { return Promise.resolve() }
+      get: function () { return Promise.resolve({ ...syncs }) },
+      set: function (values) {
+        syncs = { ...syncs, ...values }
+        return Promise.resolve()
+      }
     },
     local: {
       get: function (key) {
@@ -113,6 +117,57 @@ test('every element in options.html with a message ID is marked for localization
     .filter(tag => tag.match(/\sid="([^"]+)"/)[1] in messages)
     .filter(tag => !/\sclass="[^"]*\bi18n\b[^"]*"/.test(tag))
   expect(unmarked).toStrictEqual([])
+})
+
+// Lets pending promise callbacks finish
+function flushPromises () {
+  return new Promise(resolve => setImmediate(resolve))
+}
+
+test('loadOptions shows the defaults when nothing has been saved', async () => {
+  syncs = {}
+  options.loadOptions()
+  await flushPromises()
+  expect(element('auto').checked).toBe(false)
+  expect(element('minutes').value).toBe(30)
+  expect(element('random').checked).toBe(false)
+})
+
+test('loadOptions shows the saved settings', async () => {
+  syncs = { auto: true, minutes: 5, random: true }
+  options.loadOptions()
+  await flushPromises()
+  expect(element('auto').checked).toBe(true)
+  expect(element('minutes').value).toBe(5)
+  expect(element('random').checked).toBe(true)
+})
+
+test('saveOptions saves the settings and starts rotation when autoswitching is ticked', async () => {
+  syncs = {}
+  sentMessages.length = 0
+  let prevented = false
+  element('auto').checked = true
+  element('minutes').value = '15'
+  element('random').checked = false
+  options.saveOptions({ preventDefault () { prevented = true } })
+  await flushPromises()
+  expect(prevented).toBe(true)
+  expect(syncs).toStrictEqual({ auto: true, minutes: 15, random: false })
+  expect(sentMessages).toStrictEqual([{ message: 'Start rotation' }])
+})
+
+test('saveOptions stops rotation when autoswitching is unticked', async () => {
+  sentMessages.length = 0
+  element('auto').checked = false
+  element('minutes').value = '30'
+  options.saveOptions({ preventDefault () {} })
+  await flushPromises()
+  expect(syncs.auto).toBe(false)
+  expect(sentMessages).toStrictEqual([{ message: 'Stop rotation' }])
+})
+
+test('the form saves the settings when submitted', () => {
+  expect(element('selector:form').listeners.submit).toBe(options.saveOptions)
 })
 
 test('loadOptions and localizeHtmlPage run when the page loads', () => {
