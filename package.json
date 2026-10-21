@@ -16,7 +16,8 @@
     "test:coverage": "jest --coverage",
     "test:browser": "playwright test",
     "test:browser:ui": "playwright test --ui",
-    "test:all": "jest && playwright test"
+    "test:all": "jest && playwright test",
+    "package:mozilla": "bash scripts/create-mozilla-zip.sh"
   },
   "repository": {
     "type": "git",
