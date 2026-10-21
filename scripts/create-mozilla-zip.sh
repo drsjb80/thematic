@@ -46,6 +46,9 @@ cp -r _locales "$TEMP_DIR/$EXTENSION_NAME/"
 # Tests are for development only; keep them out of the published add-on
 find "$TEMP_DIR/$EXTENSION_NAME/src" -name '*.test.js' -delete
 
+# macOS Finder adds .DS_Store files to folders it has shown
+find "$TEMP_DIR/$EXTENSION_NAME" -name '.DS_Store' -delete
+
 # Create zip file (from inside extension directory to put files at root)
 cd "$TEMP_DIR/$EXTENSION_NAME"
 zip -r -q "$ZIP_FILE" .
