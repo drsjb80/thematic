@@ -18,6 +18,36 @@
         "message": "不以固定的順序更換面板。"
     },
     "keyboard_shortcuts": {
-        "message": "See https://support.mozilla.org/en-US/kb/manage-extension-shortcuts-firefox for instructions on how to set the keyboard shortcuts. Short story: click on the gear above and choose Manage Extension Shortcuts."
+        "message": "如何設定鍵盤快速鍵，請參考 https://support.mozilla.org/kb/manage-extension-shortcuts-firefox 。簡單來說：點擊上方的齒輪圖示，然後選擇「管理擴充套件快速鍵」。"
+    },
+    "autoswitchlabel": {
+        "message": "自動切換佈景主題"
+    },
+    "troubleshootingheading": {
+        "message": "疑難排解"
+    },
+    "troubleshootinghelp": {
+        "message": "如果佈景主題意外變更，請開啟疑難排解記錄並繼續使用 Firefox，直到問題再次發生。接著複製記錄，貼到 https://github.com/drsjb80/thematic/issues 的問題回報中。記錄會保存佈景主題的變更，以及 Thematic 所做的動作與時間。記錄只會保存在這台電腦上，不會傳送到任何地方。關閉記錄時會將其刪除。"
+    },
+    "troubleshootinglabel": {
+        "message": "保留疑難排解記錄"
+    },
+    "copylog": {
+        "message": "複製記錄"
+    },
+    "clearlog": {
+        "message": "清除記錄"
+    },
+    "logcopied": {
+        "message": "已將記錄複製到剪貼簿。"
+    },
+    "logcopyfailed": {
+        "message": "無法複製記錄。請選取下方文字後自行複製。"
+    },
+    "logempty": {
+        "message": "記錄是空的。"
+    },
+    "logcleared": {
+        "message": "已清除記錄。"
     }
 }

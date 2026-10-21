@@ -6,7 +6,7 @@
         "message": "Thematic"
     },
     "extensionDescription": {
-        "message":"本软件为您提供通过菜单或是敲键形式，快速切换浏览器的个人设定和原始设定背景图案的功能。 还可以定时自动播放所有背景图案， 本软件可在Firefox浏览器上安装使用。"
+        "message": "本软件为您提供通过菜单或是敲键形式，快速切换浏览器的个人设定和原始设定背景图案的功能。 还可以定时自动播放所有背景图案， 本软件可在Firefox浏览器上安装使用。"
     },
     "autolabel": {
         "message": "每当经过"
@@ -18,6 +18,36 @@
         "message": "不以固定的顺序更换面板。"
     },
     "keyboard_shortcuts": {
-        "message": "See https://support.mozilla.org/en-US/kb/manage-extension-shortcuts-firefox for instructions on how to set the keyboard shortcuts. Short story: click on the gear above and choose Manage Extension Shortcuts."
+        "message": "关于如何设置键盘快捷键，请参阅 https://support.mozilla.org/kb/manage-extension-shortcuts-firefox 。简而言之：点击上方的齿轮图标，然后选择“管理扩展快捷键”。"
+    },
+    "autoswitchlabel": {
+        "message": "自动切换主题"
+    },
+    "troubleshootingheading": {
+        "message": "故障排除"
+    },
+    "troubleshootinghelp": {
+        "message": "如果主题意外改变，请开启故障排除日志并继续使用 Firefox，直到问题再次出现。然后复制日志，粘贴到 https://github.com/drsjb80/thematic/issues 的问题报告中。日志会记录主题的变化以及 Thematic 执行的操作和时间。日志只保存在这台电脑上，不会发送到任何地方。关闭日志时会将其删除。"
+    },
+    "troubleshootinglabel": {
+        "message": "保留故障排除日志"
+    },
+    "copylog": {
+        "message": "复制日志"
+    },
+    "clearlog": {
+        "message": "清除日志"
+    },
+    "logcopied": {
+        "message": "已将日志复制到剪贴板。"
+    },
+    "logcopyfailed": {
+        "message": "无法复制日志。请选中下方的文本后手动复制。"
+    },
+    "logempty": {
+        "message": "日志为空。"
+    },
+    "logcleared": {
+        "message": "已清除日志。"
     }
 }

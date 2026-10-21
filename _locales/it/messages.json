@@ -18,6 +18,36 @@
         "message": "Cambia Tema a caso anzich\u00e9 dal meno recente."
     },
     "keyboard_shortcuts": {
-        "message": "See https://support.mozilla.org/en-US/kb/manage-extension-shortcuts-firefox for instructions on how to set the keyboard shortcuts. Short story: click on the gear above and choose Manage Extension Shortcuts."
+        "message": "Le istruzioni per impostare le scorciatoie da tastiera sono su https://support.mozilla.org/kb/manage-extension-shortcuts-firefox. In breve: fai clic sull'ingranaggio qui sopra e scegli \u00abGestisci scorciatoie da tastiera delle estensioni\u00bb."
+    },
+    "autoswitchlabel": {
+        "message": "Cambia Tema automaticamente"
+    },
+    "troubleshootingheading": {
+        "message": "Risoluzione dei problemi"
+    },
+    "troubleshootinghelp": {
+        "message": "Se il Tema cambia in modo imprevisto, attiva il registro di diagnostica e continua a usare Firefox finch\u00e9 non succede di nuovo. Poi copia il registro e incollalo in una segnalazione su https://github.com/drsjb80/thematic/issues. Il registro annota i cambi di Tema e le azioni di Thematic, con l'orario. Resta su questo computer e non viene mai inviato da nessuna parte. Disattivandolo, viene cancellato."
+    },
+    "troubleshootinglabel": {
+        "message": "Tieni un registro di diagnostica"
+    },
+    "copylog": {
+        "message": "Copia registro"
+    },
+    "clearlog": {
+        "message": "Svuota registro"
+    },
+    "logcopied": {
+        "message": "Registro copiato negli appunti."
+    },
+    "logcopyfailed": {
+        "message": "Impossibile copiare il registro. Seleziona il testo qui sotto e copialo manualmente."
+    },
+    "logempty": {
+        "message": "Il registro \u00e8 vuoto."
+    },
+    "logcleared": {
+        "message": "Registro svuotato."
     }
 }

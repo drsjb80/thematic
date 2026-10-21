@@ -18,6 +18,36 @@
         "message": "Wechsel zu einer zuf\u00e4lligen Theme anstelle des Letzten verwendeten."
     },
     "keyboard_shortcuts": {
-        "message": "See https://support.mozilla.org/en-US/kb/manage-extension-shortcuts-firefox for instructions on how to set the keyboard shortcuts. Short story: click on the gear above and choose Manage Extension Shortcuts."
+        "message": "Eine Anleitung zum Festlegen der Tastenkombinationen finden Sie unter https://support.mozilla.org/kb/manage-extension-shortcuts-firefox. Kurz gesagt: Klicken Sie oben auf das Zahnrad und w\u00e4hlen Sie \u201eTastenkombinationen f\u00fcr Erweiterungen verwalten\u201c."
+    },
+    "autoswitchlabel": {
+        "message": "Themes automatisch wechseln"
+    },
+    "troubleshootingheading": {
+        "message": "Fehlerbehebung"
+    },
+    "troubleshootinghelp": {
+        "message": "Wenn sich Ihr Theme unerwartet \u00e4ndert, schalten Sie das Fehlerprotokoll ein und verwenden Sie Firefox weiter, bis es wieder passiert. Kopieren Sie dann das Protokoll und f\u00fcgen Sie es in einen Fehlerbericht unter https://github.com/drsjb80/thematic/issues ein. Das Protokoll zeichnet Theme-Wechsel und die Aktionen von Thematic mit Uhrzeit auf. Es bleibt auf diesem Computer und wird nirgendwohin gesendet. Wenn Sie es ausschalten, wird es gel\u00f6scht."
+    },
+    "troubleshootinglabel": {
+        "message": "Fehlerprotokoll f\u00fchren"
+    },
+    "copylog": {
+        "message": "Protokoll kopieren"
+    },
+    "clearlog": {
+        "message": "Protokoll leeren"
+    },
+    "logcopied": {
+        "message": "Das Protokoll wurde in die Zwischenablage kopiert."
+    },
+    "logcopyfailed": {
+        "message": "Das Protokoll konnte nicht kopiert werden. Markieren Sie den Text unten und kopieren Sie ihn selbst."
+    },
+    "logempty": {
+        "message": "Das Protokoll ist leer."
+    },
+    "logcleared": {
+        "message": "Das Protokoll wurde geleert."
     }
 }
