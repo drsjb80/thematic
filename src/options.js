@@ -1,5 +1,5 @@
 // vim: ts=2 sw=2 expandtab
-/* global browser */
+/* global browser, module */
 
 'use strict'
 
@@ -43,3 +43,11 @@ function localizeHtmlPage () {
 document.addEventListener('DOMContentLoaded', loadOptions)
 document.addEventListener('DOMContentLoaded', localizeHtmlPage)
 document.querySelector('form').addEventListener('submit', saveOptions)
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    saveOptions,
+    loadOptions,
+    localizeHtmlPage
+  }
+}
