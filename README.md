@@ -22,13 +22,41 @@ These shortcuts can be customized in Firefox's extension settings (about:addons)
 
 ## Features & Configuration
 
-Click the extension icon or open the **Options** page to configure:
+Open the **Options** page to configure:
 
 - **Autoswitching** - Automatically rotate themes at a set interval
 - **Interval** - How many minutes between theme changes (default: 30)
 - **Random Mode** - Select themes randomly instead of cycling through in order
 
 When autoswitching is enabled, themes rotate based on your interval setting. When disabled, use keyboard shortcuts to manually switch themes.
+
+### The Thematic popup
+
+Click the Thematic toolbar button, or press **Alt+Shift+T**, to open the popup:
+
+- **Preview themes** - Hover over a theme to try it out; your current theme comes back when you move away or close the popup
+- **Choose a theme** - Click a theme to make it your current one
+- **Keyboard** - Use the **↑** and **↓** arrow keys to move through the themes (previewing each one), **Return** to choose the highlighted theme, and **Escape** to close the popup without changing anything
+- **Autoswitch themes** - Tick the checkbox at the top to turn autoswitching on or off
+
+### The Tools menu
+
+In Firefox, your themes are also listed in the **Tools → Thematic** menu, with an **Autoswitch themes** checkbox at the bottom. Turning autoswitching on or off anywhere (popup, Tools menu, keyboard shortcut, or Options page) keeps all of them in step.
+
+## Using Thematic with Firefox Sync
+
+If you use Firefox Sync with **Add-ons** turned on, Firefox copies which themes are turned on and off between your computers. Because Thematic changes themes often, your other computers keep receiving those changes, and Firefox can end up showing the **Default** theme instead of the theme Thematic chose. This is most noticeable after waking a computer from sleep or coming back to it after a while, which is when Sync catches up.
+
+To keep each computer's theme independent while still syncing your add-ons:
+
+1. Type `about:config` in the address bar and accept the warning.
+2. Search for `services.sync.addons.ignoreUserEnabledChanges`.
+3. Set it to `true`. If it doesn't exist, create it as a **Boolean** and set it to `true`.
+4. Do the same on each computer that uses Firefox Sync. If Sync's **Settings** option is turned on, Firefox may copy this setting to your other computers for you, but check each one to be sure.
+
+This tells Firefox Sync to ignore add-ons being turned on or off on your other computers. Be aware that it applies to **all** add-ons, not just themes: turning an extension off on one computer will no longer turn it off on the others. Installing and removing add-ons still syncs as before.
+
+If you'd rather not change `about:config`, you can instead turn off **Add-ons** in Firefox's **Settings → Sync**.
 
 ## Using Firefox Themes in Thunderbird
 
