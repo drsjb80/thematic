@@ -383,11 +383,15 @@ async function toggleAutoswitching () {
 /**
  * Handles messages from the popup and options pages.
  * Supports 'Start rotation' and 'Stop rotation' commands.
+ * Troubleshooting log requests are left to troubleshooting.js.
  * @param {Object} request - Message object with a 'message' property
  * @param {Object} sender - Info about the message sender
  * @param {Function} sendResponse - Callback to send a response back to sender
  */
 function handleMessage (request, sender, sendResponse) {
+  if (typeof request.troubleshooting !== 'undefined') {
+    return // answered by troubleshooting.js; responding here would pre-empt it
+  }
   console.log('Message from the popup or options script: ' + request.message)
   switch (request.message) {
     case 'Start rotation':

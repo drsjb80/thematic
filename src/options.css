@@ -39,3 +39,16 @@ p {
   font-size: 14px;
   color: #666;
 }
+
+#logstatus {
+  margin-left: 8px;
+}
+
+#logtext {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin-top: 12px;
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}

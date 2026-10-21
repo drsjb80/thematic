@@ -599,6 +599,14 @@ test('handleMessage with Stop rotation', () => {
   expect(response).toStrictEqual({ response: 'OK' })
 })
 
+test('handleMessage leaves troubleshooting log requests to troubleshooting.js', () => {
+  let response
+  const result = thematic.handleMessage({ troubleshooting: 'clear' }, {}, (r) => { response = r })
+  expect(result).toBeUndefined()
+  expect(response).toBeUndefined()
+  expect(logMessages.length).toBe(0)
+})
+
 test('handleMessage with unknown message', () => {
   let response = {}
   const sendResponse = (r) => { response = r }

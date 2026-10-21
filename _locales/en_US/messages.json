@@ -22,5 +22,32 @@
     },
     "keyboard_shortcuts": {
         "message": "See https://support.mozilla.org/en-US/kb/manage-extension-shortcuts-firefox for instructions on how to set the keyboard shortcuts. Short story: click on the gear above and choose Manage Extension Shortcuts."
+    },
+    "troubleshootingheading": {
+        "message": "Troubleshooting"
+    },
+    "troubleshootinghelp": {
+        "message": "If your theme changes unexpectedly, turn on the troubleshooting log and keep using Firefox until it happens again. Then copy the log and paste it into a bug report at https://github.com/drsjb80/thematic/issues. The log records theme changes and what Thematic did, with times. It stays on this computer and is never sent anywhere. Turning it off deletes it."
+    },
+    "troubleshootinglabel": {
+        "message": "Keep a troubleshooting log"
+    },
+    "copylog": {
+        "message": "Copy log"
+    },
+    "clearlog": {
+        "message": "Clear log"
+    },
+    "logcopied": {
+        "message": "Copied the log to the clipboard."
+    },
+    "logcopyfailed": {
+        "message": "Couldn't copy the log. Select the text below and copy it instead."
+    },
+    "logempty": {
+        "message": "The log is empty."
+    },
+    "logcleared": {
+        "message": "Cleared the log."
     }
 }

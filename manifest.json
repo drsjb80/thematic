@@ -9,7 +9,7 @@
         }
     },
     "background": {
-      "scripts": ["src/thematic.js"]
+      "scripts": ["src/thematic.js", "src/troubleshooting.js"]
     },
     "action": {
         "default_icon": {

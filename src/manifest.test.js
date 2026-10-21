@@ -22,3 +22,7 @@ test('the background script handles every named command', () => {
   const named = Object.keys(manifest.commands).filter(name => !name.startsWith('_execute_'))
   expect(named).toStrictEqual(['Switch to default theme', 'Rotate to next theme', 'Toggle autoswitching'])
 })
+
+test('the troubleshooting log is loaded as a background script', () => {
+  expect(manifest.background.scripts).toStrictEqual(['src/thematic.js', 'src/troubleshooting.js'])
+})
