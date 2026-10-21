@@ -58,6 +58,16 @@ This tells Firefox Sync to ignore add-ons being turned on or off on your other c
 
 If you'd rather not change `about:config`, you can instead turn off **Add-ons** in Firefox's **Settings → Sync**.
 
+## Reporting Problems
+
+If your theme changes when you don't expect it to, a troubleshooting log helps find out why:
+
+1. Open Thematic's **Options** page and tick **Keep a troubleshooting log**.
+2. Keep using Firefox until the problem happens again.
+3. Back on the Options page, click **Copy log**, and paste it into a [new issue](https://github.com/drsjb80/thematic/issues) along with what you saw.
+
+The log records theme changes and what triggered them (rotation timer, popup, keyboard shortcut, Tools menu), with times, plus your Thematic and Firefox versions when copied. It is kept only on your computer and is never sent anywhere; you choose what to paste. Unticking the box deletes it, and **Clear log** empties it while leaving logging on.
+
 ## Using Firefox Themes in Thunderbird
 
 Thunderbird doesn't have its own theme system, but you can install Firefox themes in Thunderbird using one of these methods:
