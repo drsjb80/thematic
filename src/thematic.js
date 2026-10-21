@@ -135,7 +135,9 @@ async function buildThemes () {
   }
 
   await browser.storage.local.set(themes)
-  buildToolsMenu(themes)
+  // Wait for the menu so queued checkbox updates find the item (see
+  // queueStorageChange)
+  await buildToolsMenu(themes)
 }
 
 /**
@@ -516,9 +518,21 @@ async function handleStorageChange (changes, areaName) {
   await browser.menus.update(AUTOSWITCH_MENU_ID, { checked: changes.auto.newValue === true })
 }
 
-browser.storage.onChanged.addListener((changes, areaName) => {
-  handleStorageChange(changes, areaName).catch((err) => { console.log(err) })
-})
+/**
+ * Runs handleStorageChange in the theme task queue, after any menu rebuild.
+ * The background script rebuilds the Tools menu each time it starts, and a
+ * checkbox update arriving mid-rebuild fails because the item doesn't
+ * exist yet.
+ * @param {Object} changes - storage.StorageChange objects keyed by name
+ * @param {string} areaName - Storage area that changed
+ * @returns {Promise} Settles when the change has been handled
+ */
+function queueStorageChange (changes, areaName) {
+  // Errors are already logged by runInOrder
+  return runInOrder(() => handleStorageChange(changes, areaName)).catch(() => {})
+}
+
+browser.storage.onChanged.addListener(queueStorageChange)
 
 function extensionInstalled (info) {
   if (info.type === 'theme') {
@@ -569,6 +583,7 @@ if (typeof module !== 'undefined') {
     setAutoswitching,
     toggleAutoswitching,
     handleMenuClick,
-    handleStorageChange
+    handleStorageChange,
+    queueStorageChange
   }
 }

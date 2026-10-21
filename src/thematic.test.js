@@ -837,3 +837,31 @@ test('the Tools menu checkbox is not updated on Thunderbird', async () => {
   }
   expect(menuUpdates.length).toBe(0)
 })
+
+test('buildThemes finishes building the Tools menu before it resolves', async () => {
+  syncs = { auto: true }
+  menus = []
+  await thematic.buildThemes()
+  expect(menus[menus.length - 1]).toMatchObject({ id: 'thematic-autoswitch', checked: true })
+})
+
+test('a checkbox update waits for queued theme work, such as the startup menu rebuild', async () => {
+  // Hold a rotation in the queue until we release it, standing in for the
+  // menu rebuild that is queued when the background script starts
+  let releaseRotation
+  const realSetEnabled = browser.management.setEnabled
+  browser.management.setEnabled = function () {
+    return new Promise(resolve => { releaseRotation = resolve })
+  }
+  locals.currentId = 'usertheme@usertheme.org'
+  const rotation = thematic.rotate()
+  const update = thematic.queueStorageChange({ auto: { newValue: true } }, 'sync')
+
+  await new Promise(resolve => setImmediate(resolve))
+  expect(menuUpdates.length).toBe(0) // still waiting its turn
+
+  releaseRotation()
+  await Promise.all([rotation, update])
+  browser.management.setEnabled = realSetEnabled
+  expect(menuUpdates).toStrictEqual([['thematic-autoswitch', { checked: true }]])
+})
