@@ -78,7 +78,7 @@ global.browser = {
       return Promise.resolve({ response: 'OK' })
     },
     getBrowserInfo: function () { return Promise.resolve({ name: 'Firefox', version: '157.0.1' }) },
-    getManifest: function () { return { version: '7.0.13' } }
+    getManifest: function () { return { version: '7.0.14' } }
   }
 }
 
@@ -258,7 +258,7 @@ test('the page shows the log as off and empty by default', async () => {
 test('the copied report starts with the Thematic and Firefox versions', async () => {
   locals = { [LOG_KEY]: ['[t1] one', '[t2] two'] }
   await options.copyLog()
-  expect(clipboardText).toBe('Thematic 7.0.13 on Firefox 157.0.1\n[t1] one\n[t2] two')
+  expect(clipboardText).toBe('Thematic 7.0.14 on Firefox 157.0.1\n[t1] one\n[t2] two')
   expect(element('logstatus').textContent).toBe('msg:logcopied')
 })
 
