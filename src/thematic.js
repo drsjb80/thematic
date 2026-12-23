@@ -461,7 +461,7 @@ async function commandsHelper (command) {
 browser.commands.onCommand.addListener(commandsHelper)
 
 /**
- * Creates a single menu item for a theme in the Firefox tools menu.
+ * Creates a single menu item for a theme in the Tools menu.
  * @param {Object} theme - Theme object with id and name properties
  */
 function buildToolsMenuItem (theme) {
@@ -477,20 +477,14 @@ function buildToolsMenuItem (theme) {
 const AUTOSWITCH_MENU_ID = 'thematic-autoswitch'
 
 /**
- * Builds the Firefox tools menu with theme options.
+ * Builds the Tools menu with theme options.
  * Shows user themes first, then a separator, then default themes, then
- * a separator and the autoswitching checkbox.
- * Does nothing on Thunderbird (tools menu not supported).
+ * a separator and the autoswitching checkbox. The last two are left out on
+ * Thunderbird (autoswitching not supported).
  * @async
  * @param {Object} themes - Object with userThemes and defaultThemes arrays
  */
 async function buildToolsMenu (themes) {
-  const info = await browser.runtime.getBrowserInfo()
-
-  if (info.name === 'Thunderbird') {
-    return
-  }
-
   await browser.menus.removeAll()
 
   if (themes.userThemes.length !== 0) {
@@ -506,6 +500,11 @@ async function buildToolsMenu (themes) {
 
   for (const theme of themes.defaultThemes) {
     buildToolsMenuItem(theme)
+  }
+
+  const info = await browser.runtime.getBrowserInfo()
+  if (info.name === 'Thunderbird') {
+    return
   }
 
   const pref = await browser.storage.sync.get('auto')
@@ -535,7 +534,7 @@ async function handleStorageChange (changes, areaName) {
   }
   const info = await browser.runtime.getBrowserInfo()
   if (info.name === 'Thunderbird') {
-    return // no Tools menu there
+    return // no autoswitching checkbox there
   }
   await browser.menus.update(AUTOSWITCH_MENU_ID, { checked: changes.auto.newValue === true })
 }

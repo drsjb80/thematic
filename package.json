@@ -1,7 +1,7 @@
 {
   "name": "thematic",
   "version": "7.0.13",
-  "description": "Easily switch between themes in Firefox and Thunderbird. This extension allows you to switch between themes via keyboard combinations or every N minutes. It also allows one to specify switching to a random next theme. Autoswitching and having Thematic on the tools menu is not supported in Thunderbird.",
+  "description": "Easily switch between themes in Firefox and Thunderbird. This extension allows you to switch between themes via keyboard combinations or every N minutes. It also allows one to specify switching to a random next theme. Autoswitching is not supported in Thunderbird.",
   "main": "jest.config.js",
   "devDependencies": {
     "@playwright/test": "^1.64.1",

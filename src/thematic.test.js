@@ -512,7 +512,7 @@ test('buildToolsMenu on Firefox with no user themes', async () => {
   expect(menus[2]).toStrictEqual({ id: 'thematic-autoswitch', type: 'checkbox', title: 'msg:autoswitchlabel', checked: false, contexts: ['tools_menu'] })
 })
 
-test('buildToolsMenu on Thunderbird', async () => {
+test('buildToolsMenu on Thunderbird lists the themes without the autoswitching checkbox', async () => {
   browser.runtime.getBrowserInfo = function () {
     return Promise.resolve({ name: 'Thunderbird' })
   }
@@ -522,7 +522,11 @@ test('buildToolsMenu on Thunderbird', async () => {
   }
   menus = []
   await thematic.buildToolsMenu(themes)
-  expect(menus.length).toBe(0)
+  expect(menus).toStrictEqual([
+    { id: 'user1@user.com', type: 'normal', title: 'User Theme 1', contexts: ['tools_menu'] },
+    { type: 'separator', contexts: ['tools_menu'] },
+    { id: 'default-theme@mozilla.org', type: 'normal', title: 'Default', contexts: ['tools_menu'] }
+  ])
   browser.runtime.getBrowserInfo = function () {
     return Promise.resolve({ name: 'Firefox' })
   }

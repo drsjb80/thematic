@@ -4,7 +4,7 @@
 
 Easily switch between themes in Firefox and Thunderbird. This extension allows you to switch between installed themes via keyboard shortcuts or automatically rotate through themes at a customizable interval. You can also enable random theme selection for unpredictable variety.
 
-**Note:** Autoswitching and tools menu integration are not supported in Thunderbird.
+**Note:** Autoswitching is not supported in Thunderbird.
 
 ## Installation
 
@@ -41,7 +41,9 @@ Click the Thematic toolbar button, or press **Alt+Shift+T**, to open the popup:
 
 ### The Tools menu
 
-In Firefox, your themes are also listed in the **Tools → Thematic** menu, with an **Autoswitch themes** checkbox at the bottom. Turning autoswitching on or off anywhere (popup, Tools menu, keyboard shortcut, or Options page) keeps all of them in step.
+Your themes are also listed in the **Tools → Thematic** menu. In Firefox, there is an **Autoswitch themes** checkbox at the bottom. Turning autoswitching on or off anywhere (popup, Tools menu, keyboard shortcut, or Options page) keeps all of them in step.
+
+The Tools menu can't preview themes as you point at them; use the popup for that.
 
 ## Using Thematic with Firefox Sync
 
