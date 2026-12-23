@@ -1,5 +1,5 @@
 // vim: ts=2 sw=2 expandtab
-/* global test, expect, beforeEach, browser */
+/* global describe, test, expect, beforeEach, afterEach, browser */
 
 const logMessages = []
 console.log = function (f) { logMessages.push(f) }
@@ -815,6 +815,42 @@ test('toggleAutoswitching flips the stored setting', async () => {
   expect(syncs.auto).toBe(true)
   await thematic.toggleAutoswitching()
   expect(syncs.auto).toBe(false)
+})
+
+describe('autoswitching on Thunderbird, which does not support it', () => {
+  const realGetBrowserInfo = browser.runtime.getBrowserInfo
+
+  beforeEach(() => {
+    browser.runtime.getBrowserInfo = () => Promise.resolve({ name: 'Thunderbird' })
+    locals = {
+      userThemes: [{ id: 'theme1', name: 'Theme 1' }, { id: 'theme2', name: 'Theme 2' }],
+      currentId: 'theme1'
+    }
+    syncs = {}
+    enabled = []
+  })
+
+  afterEach(() => {
+    browser.runtime.getBrowserInfo = realGetBrowserInfo
+  })
+
+  test('setAutoswitching(true) leaves the theme alone', async () => {
+    await thematic.setAutoswitching(true)
+    expect(enabled).toStrictEqual([])
+    expect(locals.currentId).toBe('theme1')
+    expect(createCalledWith.length).toBe(0)
+  })
+
+  test('the toggle shortcut leaves the theme alone', async () => {
+    await thematic.commands('Toggle autoswitching')
+    expect(enabled).toStrictEqual([])
+    expect(locals.currentId).toBe('theme1')
+  })
+
+  test('the rotate shortcut still switches theme', async () => {
+    await thematic.commands('Rotate to next theme')
+    expect(enabled).toStrictEqual([['theme2', true]])
+  })
 })
 
 test('the Tools menu checkbox shows autoswitching as on when it is on', async () => {

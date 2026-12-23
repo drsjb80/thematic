@@ -359,10 +359,15 @@ browser.storage.sync.get('auto').then((pref) => {
 /**
  * Turns autoswitching on (switching theme right away) or off.
  * Shared by the keyboard shortcut, popup, Tools menu, and options page.
+ * Does nothing on Thunderbird (autoswitching not supported).
  * @async
  * @param {boolean} on - True to start autoswitching, false to stop it
  */
 async function setAutoswitching (on) {
+  const info = await browser.runtime.getBrowserInfo()
+  if (info.name === 'Thunderbird') {
+    return // without this, rotate() below would still switch the theme once
+  }
   if (on) {
     await startRotation()
     await rotate()
