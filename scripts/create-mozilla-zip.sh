@@ -7,7 +7,8 @@
 # This script stops with an error if the two don't match.
 # ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️  ⚠️
 
-# Create a clean zip file for Mozilla AMO submission
+# Create clean zip files: one for Firefox (AMO) and one for Thunderbird (ATN).
+# They differ only in manifest.json; see thunderbird-manifest.js.
 # Excludes test artifacts, development files, and configuration
 
 set -e
@@ -27,6 +28,7 @@ if [ "$PACKAGE_VERSION" != "$MANIFEST_VERSION" ]; then
 fi
 
 ZIP_FILE="${EXTENSION_NAME}-${PACKAGE_VERSION}.zip"
+THUNDERBIRD_ZIP_FILE="${EXTENSION_NAME}-${PACKAGE_VERSION}-thunderbird.zip"
 
 # Create temporary directory
 TEMP_DIR="$(mktemp -d)"
@@ -49,12 +51,18 @@ find "$TEMP_DIR/$EXTENSION_NAME/src" -name '*.test.js' -delete
 # macOS Finder adds .DS_Store files to folders it has shown
 find "$TEMP_DIR/$EXTENSION_NAME" -name '.DS_Store' -delete
 
-# Create zip file (from inside extension directory to put files at root)
-cd "$TEMP_DIR/$EXTENSION_NAME"
-zip -r -q "$ZIP_FILE" .
+# Zips the prepared files, replacing any older zip of the same name
+create_zip() {
+  local zip_file="$1"
+  # Run from inside the extension directory to put the files at the zip's root
+  (cd "$TEMP_DIR/$EXTENSION_NAME" && zip -r -q "$TEMP_DIR/$zip_file" .)
+  mv "$TEMP_DIR/$zip_file" "$PROJECT_ROOT/$zip_file"
+  echo "✓ Created: $zip_file"
+}
 
-# Move to project root (zip is now in TEMP_DIR/EXTENSION_NAME)
-mv "$TEMP_DIR/$EXTENSION_NAME/$ZIP_FILE" "$PROJECT_ROOT/$ZIP_FILE"
+create_zip "$ZIP_FILE"
+echo "  Ready for addons.mozilla.org (Firefox)"
 
-echo "✓ Created: $ZIP_FILE"
-echo "  Ready for Mozilla AMO submission"
+node scripts/thunderbird-manifest.js > "$TEMP_DIR/$EXTENSION_NAME/manifest.json"
+create_zip "$THUNDERBIRD_ZIP_FILE"
+echo "  Ready for addons.thunderbird.net (Thunderbird)"

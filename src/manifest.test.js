@@ -1,6 +1,7 @@
 // vim: ts=2 sw=2 expandtab
 
 const manifest = require('../manifest.json')
+const { buildThunderbirdManifest } = require('../scripts/thunderbird-manifest.js')
 
 function suggestedKeys () {
   return Object.values(manifest.commands).map(command => command.suggested_key.default)
@@ -25,4 +26,17 @@ test('the background script handles every named command', () => {
 
 test('the troubleshooting log is loaded as a background script', () => {
   expect(manifest.background.scripts).toStrictEqual(['src/thematic.js', 'src/troubleshooting.js'])
+})
+
+test('the Thunderbird manifest leaves out only the autoswitching shortcut', () => {
+  const { commands, ...rest } = buildThunderbirdManifest(manifest)
+  const { commands: firefoxCommands, ...firefoxRest } = manifest
+  expect(rest).toStrictEqual(firefoxRest)
+  const expected = Object.keys(firefoxCommands).filter(name => name !== 'Toggle autoswitching')
+  expect(Object.keys(commands)).toStrictEqual(expected)
+  expect(firefoxCommands).toHaveProperty('Toggle autoswitching') // original unchanged
+})
+
+test('building the Thunderbird manifest fails if the autoswitching shortcut was renamed', () => {
+  expect(() => buildThunderbirdManifest({ commands: {} })).toThrow('Toggle autoswitching')
 })
