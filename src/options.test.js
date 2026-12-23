@@ -1,4 +1,5 @@
 // vim: ts=2 sw=2 expandtab
+/* global describe, test, expect, beforeEach, afterEach, browser */
 
 const fs = require('fs')
 const path = require('path')
@@ -173,6 +174,45 @@ test('the form saves the settings when submitted', () => {
 test('loadOptions and localizeHtmlPage run when the page loads', () => {
   expect(documentListeners.DOMContentLoaded).toContain(options.loadOptions)
   expect(documentListeners.DOMContentLoaded).toContain(options.localizeHtmlPage)
+})
+
+describe('autoswitching settings', () => {
+  const realGetBrowserInfo = browser.runtime.getBrowserInfo
+
+  beforeEach(() => {
+    element('autoswitch-settings').hidden = false
+  })
+
+  afterEach(() => {
+    browser.runtime.getBrowserInfo = realGetBrowserInfo
+  })
+
+  test('are hidden in Thunderbird', async () => {
+    browser.runtime.getBrowserInfo = () => Promise.resolve({ name: 'Thunderbird' })
+    await options.hideUnsupportedSettings()
+    expect(element('autoswitch-settings').hidden).toBe(true)
+  })
+
+  test('are shown in Firefox', async () => {
+    await options.hideUnsupportedSettings()
+    expect(element('autoswitch-settings').hidden).toBe(false)
+  })
+
+  test('are checked for support when the page loads', async () => {
+    browser.runtime.getBrowserInfo = () => Promise.resolve({ name: 'Thunderbird' })
+    expect(documentListeners.DOMContentLoaded).toContain(options.setUpSettings)
+    options.setUpSettings()
+    await flushPromises()
+    expect(element('autoswitch-settings').hidden).toBe(true)
+  })
+
+  test('are grouped in options.html without the random setting, which Thunderbird uses', () => {
+    const html = fs.readFileSync(path.join(__dirname, 'options.html'), 'utf8')
+    const group = html.match(/<div id="autoswitch-settings">([\s\S]*?)<\/div>/)[1]
+    expect(group).toContain('id="auto"')
+    expect(group).toContain('id="minutes"')
+    expect(group).not.toContain('id="random"')
+  })
 })
 
 // ---- troubleshooting log ----

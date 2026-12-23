@@ -32,6 +32,22 @@ function loadOptions () {
   }).catch(console.log)
 }
 
+/**
+ * Hides the autoswitching settings in Thunderbird, which doesn't support them.
+ * The random setting stays: the rotate keyboard shortcut uses it there too.
+ * @async
+ */
+async function hideUnsupportedSettings () {
+  const info = await browser.runtime.getBrowserInfo()
+  if (info.name === 'Thunderbird') {
+    document.getElementById('autoswitch-settings').hidden = true
+  }
+}
+
+function setUpSettings () {
+  hideUnsupportedSettings().catch(console.log)
+}
+
 // https://developer.mozilla.org/en-US/docs/Displaying_web_content_in_an_extension_without_security_issues
 function localizeHtmlPage () {
   for (const obj of document.getElementsByClassName('i18n')) {
@@ -146,6 +162,7 @@ function setUpTroubleshooting () {
 
 document.addEventListener('DOMContentLoaded', loadOptions)
 document.addEventListener('DOMContentLoaded', localizeHtmlPage)
+document.addEventListener('DOMContentLoaded', setUpSettings)
 document.addEventListener('DOMContentLoaded', setUpTroubleshooting)
 document.querySelector('form').addEventListener('submit', saveOptions)
 
@@ -153,6 +170,8 @@ if (typeof module !== 'undefined') {
   module.exports = {
     saveOptions,
     loadOptions,
+    hideUnsupportedSettings,
+    setUpSettings,
     localizeHtmlPage,
     loadTroubleshooting,
     buildLogReport,
